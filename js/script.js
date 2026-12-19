@@ -10,6 +10,7 @@ const translations = {
         'loading_message': 'Loading projects...',
         'project_link': 'View Repository',
         'no_projects': 'No public repositories found.',
+        'api_error': 'Error loading projects. Please check the console for details or try again later. (Rate Limit/Connection Issue?)',
         'profile_heading': 'Connect With Me',
         'profile_text_mcgg': 'Find all my projects and repositories here:',
         'profile_text_nw': 'Follow my main activities and updates:',
@@ -21,6 +22,7 @@ const translations = {
         'loading_message': 'Projeler yükleniyor...',
         'project_link': 'Depoyu Gör',
         'no_projects': 'Herkese açık depo bulunamadı.',
+        'api_error': 'Projeler yüklenirken hata oluştu. Lütfen konsolu kontrol edin veya daha sonra tekrar deneyin. (Hız Limiti/Bağlantı Sorunu?)',
         'profile_heading': 'Benimle İletişime Geçin',
         'profile_text_mcgg': 'Tüm projelerimi ve depolarımı buradan takip edin:',
         'profile_text_nw': 'Ana faaliyetlerimi ve güncellemelerimi takip edin:',
@@ -70,6 +72,12 @@ async function fetchProjects() {
     try {
         // Fetch all public repositories for the designated projects user
         const reposResponse = await fetch(`${API_BASE}/users/${GITHUB_USER_PROJECTS}/repos?type=public&sort=updated&per_page=100`);
+        
+        // Kontrol: API'den hata kodu gelip gelmediğini kontrol et
+        if (!reposResponse.ok) {
+            throw new Error(`HTTP Error! Status: ${reposResponse.status}. Check API rate limits.`);
+        }
+
         const repos = await reposResponse.json();
 
         if (repos.length === 0) {
@@ -113,9 +121,10 @@ async function fetchProjects() {
         loadingMessage.style.display = 'none';
 
     } catch (error) {
-        console.error("Error fetching GitHub data:", error);
+        console.error("Fetch Error Details:", error);
         loadingMessage.style.display = 'none';
-        projectListDiv.innerHTML = `<p class="error">Error loading projects. Please try again later.</p>`;
+        // Hata mesajını sayfada göster
+        projectListDiv.innerHTML = `<p class="error">${translations[currentLang].api_error}</p>`;
     }
 }
 
