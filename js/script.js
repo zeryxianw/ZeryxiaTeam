@@ -1,25 +1,30 @@
-const GITHUB_USERNAME = 'ZeryxMCGG';
+const GITHUB_USER_PROJECTS = 'ZeryxMCGG'; // Proje verisi çeken hesap
+const GITHUB_USER_MAIN = 'Zeryxianw'; // Ana sosyal hesap
 const API_BASE = 'https://api.github.com';
 
 // Translation dictionary
 const translations = {
     'en': {
+        'site_name': 'ZeryxiaTeam',
         'projects_heading': 'My Projects',
         'loading_message': 'Loading projects...',
         'project_link': 'View Repository',
         'no_projects': 'No public repositories found.',
-        'follow_heading': 'Follow Me',
-        'follow_text': 'Check out my work on GitHub!',
-        'site_footer': '© 2026 Zeryx.'
+        'profile_heading': 'Connect With Me',
+        'profile_text_mcgg': 'Find all my projects and repositories here:',
+        'profile_text_nw': 'Follow my main activities and updates:',
+        'site_footer': '© 2026 ZeryxiaTeam.'
     },
     'tr': {
+        'site_name': 'ZeryxiaTeam',
         'projects_heading': 'Projelerim',
         'loading_message': 'Projeler yükleniyor...',
         'project_link': 'Depoyu Gör',
         'no_projects': 'Herkese açık depo bulunamadı.',
-        'follow_heading': 'Beni Takip Et',
-        'follow_text': 'GitHub\'da çalışmalarımı inceleyin!',
-        'site_footer': '© 2026 Zeryx.'
+        'profile_heading': 'Benimle İletişime Geçin',
+        'profile_text_mcgg': 'Tüm projelerimi ve depolarımı buradan takip edin:',
+        'profile_text_nw': 'Ana faaliyetlerimi ve güncellemelerimi takip edin:',
+        'site_footer': '© 2026 ZeryxiaTeam.'
     }
 };
 
@@ -31,11 +36,16 @@ function setLanguage(lang) {
     const dict = translations[lang];
 
     // Update elements
+    document.getElementById('site-title').textContent = dict['site_name'];
     document.getElementById('projects-heading').textContent = dict['projects_heading'];
-    document.getElementById('loading-message').textContent = dict['loading_message'];
-    document.getElementById('profile-heading').textContent = dict['follow_heading'];
-    document.getElementById('profile-text').textContent = dict['follow_text'];
-    document.querySelector('footer').textContent = dict['site_footer'];
+    document.getElementById('profile-heading').textContent = dict['profile_heading'];
+    document.getElementById('site-footer-text').textContent = dict['site_footer'];
+
+    // Update profile texts
+    document.getElementById('profile-links').innerHTML = `
+        <p class="mcgg-info">${dict['profile_text_mcgg']} <a href="https://github.com/${GITHUB_USER_PROJECTS}" target="_blank">${GITHUB_USER_PROJECTS}</a></p>
+        <p class="nw-info">${dict['profile_text_nw']} <a href="https://github.com/${GITHUB_USER_MAIN}" target="_blank">${GITHUB_USER_MAIN}</a></p>
+    `;
 
     // Update language button styles (optional, for better UI)
     document.getElementById('lang-en').style.fontWeight = lang === 'en' ? 'bold' : 'normal';
@@ -58,8 +68,8 @@ async function fetchProjects() {
     loadingMessage.style.display = 'block';
 
     try {
-        // 1. Fetch all public repositories
-        const reposResponse = await fetch(`${API_BASE}/users/${GITHUB_USERNAME}/repos?type=public&sort=updated&per_page=100`);
+        // Fetch all public repositories for the designated projects user
+        const reposResponse = await fetch(`${API_BASE}/users/${GITHUB_USER_PROJECTS}/repos?type=public&sort=updated&per_page=100`);
         const repos = await reposResponse.json();
 
         if (repos.length === 0) {
@@ -68,15 +78,14 @@ async function fetchProjects() {
             return;
         }
 
-        // 2. Process and display repositories
+        // Process and display repositories
         const projectCards = repos.map(repo => {
-            // Check if GitHub Pages is configured for this repo
+            // Check for GitHub Pages
             let pagesUrl = null;
             if (repo.homepage) {
-                pagesUrl = repo.homepage; // GitHub Pages often uses homepage
+                pagesUrl = repo.homepage;
             } else if (repo.has_pages) {
-                // More specific check for pages URL if the field is available
-                pagesUrl = repo.homepage || `https://pages.github.com/${GITHUB_USERNAME}/${repo.name}`;
+                pagesUrl = repo.homepage || `https://pages.github.com/${GITHUB_USER_PROJECTS}/${repo.name}`;
             }
             
             const card = document.createElement('div');
@@ -85,13 +94,17 @@ async function fetchProjects() {
             const linkText = translations[currentLang].project_link;
             let linkHtml = `<a href="${repo.html_url}" target="_blank">${repo.name}</a>`;
             
+            let extraInfo = '';
             if (pagesUrl) {
-                 // If pages URL exists, we can highlight it or link to it separately
-                const pagesLink = pagesUrl.startsWith('http') ? `<a href="${pagesUrl}" target="_blank"> (Live Demo)</a>` : `(Pages setup)`;
-                card.innerHTML = `<h3>${repo.name}</h3><p>Description: ${repo.description || 'No description provided.'}</p><p>${linkHtml}${pagesLink}</p>`;
-            } else {
-                card.innerHTML = `<h3>${repo.name}</h3><p>Description: ${repo.description || 'No description provided.'}</p><p>${linkHtml}</p>`;
+                // If pages URL exists, add a live demo link
+                extraInfo = `<a href="${pagesUrl}" target="_blank" class="live-link"> (Live Demo)</a>`;
             }
+            
+            card.innerHTML = `
+                <h3>${repo.name}</h3>
+                <p>${repo.description || 'No description provided.'}</p>
+                <p>${linkHtml}${extraInfo}</p>
+            `;
 
             return card;
         });
@@ -111,5 +124,4 @@ async function fetchProjects() {
 document.addEventListener('DOMContentLoaded', () => {
     // Set initial language to English
     setLanguage('en'); 
-    // fetchProjects is called inside setLanguage
 });
